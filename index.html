@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171512">
+  <meta name="description" content="Race the wasteland in Dustline: Last Run, an original high-speed desert racing game.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23171512'/%3E%3Cpath d='M14 66h72L50 19z' fill='%23edb94d'/%3E%3Cpath d='M45 47h10v32H45z' fill='%23b44c2d'/%3E%3C/svg%3E">
+  <title>Dustline: Last Run</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #171512;
+      color: #f4ead4;
+      --gold: #edb94d;
+      --rust: #b44c2d;
+      --muted: #b9ad96;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -20%, #45301d 0, transparent 55%),
+        #171512;
+    }
+    main { width: min(100% - 28px, 1020px); margin: 0 auto; padding: 26px 0 30px; }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 0 0 14px; }
+    h1 {
+      margin: 0; color: var(--gold); font-size: clamp(1.55rem, 5vw, 2.5rem);
+      letter-spacing: .11em; line-height: 1; text-transform: uppercase;
+      text-shadow: 0 2px 18px #dd812c55;
+    }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: .93rem; letter-spacing: .11em; text-transform: uppercase; }
+    .badge { border: 1px solid #6d5939; border-radius: 99px; padding: 6px 11px; color: #f2dba8; font-size: .72rem; letter-spacing: .12em; white-space: nowrap; }
+    #game-shell { position: relative; overflow: hidden; border: 1px solid #8b7148; border-radius: 12px; background: #c77d3c; box-shadow: 0 18px 55px #0008; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+    #hud {
+      position: absolute; inset: 12px 14px auto; display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: start; gap: 8px; pointer-events: none; text-shadow: 0 2px 5px #160f0c;
+    }
+    .hud-block { display: flex; flex-direction: column; gap: 3px; }
+    .hud-block:last-child { align-items: end; }
+    .hud-label { color: #f5dfb3; font-size: .67rem; font-weight: 800; letter-spacing: .14em; }
+    .hud-value { color: white; font-size: clamp(1rem, 2.8vw, 1.4rem); font-weight: 900; font-variant-numeric: tabular-nums; }
+    #position { border: 1px solid #ffffff80; border-radius: 5px; padding: 5px 10px; background: #17151275; font-weight: 900; letter-spacing: .08em; }
+    #meters { display: flex; justify-content: space-between; gap: 14px; margin-top: 9px; color: #ead9b7; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
+    .meter { display: flex; align-items: center; gap: 8px; }
+    .meter-track { width: clamp(70px, 18vw, 140px); height: 7px; overflow: hidden; border: 1px solid #f4ead455; border-radius: 5px; background: #171512a8; }
+    .meter-fill { width: 100%; height: 100%; transform-origin: left; background: linear-gradient(90deg, #e67b3c, #f7d76a); }
+    #health-fill { background: linear-gradient(90deg, #a63527, #f4bd61); }
+    #overlay {
+      position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; gap: 13px; padding: 26px;
+      background: linear-gradient(#17151254, #171512df);
+      text-align: center;
+    }
+    #overlay[hidden] { display: none; }
+    #overlay h2 { margin: 0; color: #f3c45e; font-size: clamp(2rem, 8vw, 4rem); letter-spacing: .08em; text-shadow: 0 3px 18px #000; }
+    #overlay p { max-width: 510px; margin: 0; color: #f1e5cd; line-height: 1.6; text-shadow: 0 2px 5px #000; }
+    #start {
+      margin-top: 3px; border: 1px solid #ffdc82; border-radius: 5px; padding: 12px 24px;
+      background: linear-gradient(#f4c763, #ce852f); color: #211810; cursor: pointer;
+      font: inherit; font-weight: 950; letter-spacing: .15em; box-shadow: 0 4px 18px #0008;
+    }
+    #start:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    .control-guide { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin-top: 14px; }
+    .keys { color: var(--muted); font-size: .86rem; line-height: 1.65; }
+    kbd { display: inline-block; min-width: 25px; margin: 0 2px; border: 1px solid #776548; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #f0d59c; background: #30271d; text-align: center; font: 700 .77rem ui-monospace, monospace; }
+    .touch-controls { display: none; gap: 8px; }
+    .touch-controls button { min-width: 48px; min-height: 44px; border: 1px solid #8a714a; border-radius: 6px; background: #30271d; color: #f5d58e; font: inherit; font-weight: 900; touch-action: none; user-select: none; }
+    .touch-controls button[data-active="true"] { background: #72502b; }
+    footer { margin-top: 14px; color: #897e6b; font-size: .75rem; line-height: 1.5; text-align: center; }
+    @media (max-width: 680px) {
+      main { width: min(100% - 18px, 1020px); padding-top: 18px; }
+      header { align-items: start; }
+      .badge { font-size: .6rem; }
+      .control-guide { align-items: start; flex-direction: column; gap: 10px; }
+      .touch-controls { display: flex; width: 100%; justify-content: center; }
+      .touch-controls button { flex: 1; max-width: 90px; }
+      .keys { font-size: .78rem; }
+      #meters { font-size: .61rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Dustline: Last Run</h1>
+        <p class="subtitle">No laws. No limits. One road out.</p>
+      </div>
+      <span class="badge">WASTELAND GRAND PRIX</span>
+    </header>
+    <section aria-label="Desert racing game">
+      <div id="game-shell">
+        <canvas id="game" width="960" height="600" role="img" aria-label="A high-speed race through a desert wasteland. Use the keyboard or touch controls to steer, accelerate, brake, drift, and boost."></canvas>
+        <div id="hud" aria-hidden="true">
+          <div class="hud-block">
+            <span class="hud-label">SPEED</span>
+            <span class="hud-value"><span id="speed">000</span><small> km/h</small></span>
+          </div>
+          <span id="position">1 / 4</span>
+          <div class="hud-block">
+            <span class="hud-label">DISTANCE</span>
+            <span class="hud-value"><span id="distance">0</span><small> m</small></span>
+          </div>
+        </div>
+        <div id="meters" aria-hidden="true">
+          <div class="meter"><span>ARMOR</span><span class="meter-track"><span id="health-fill" class="meter-fill"></span></span></div>
+          <div class="meter"><span>NITRO</span><span class="meter-track"><span id="nitro-fill" class="meter-fill"></span></span></div>
+        </div>
+        <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="game-title">
+          <h2 id="game-title">THE LAST RUN</h2>
+          <p id="game-message">The highway cuts through a sea of sand. Beat three rival drivers to the finish, keep your machine intact, and save nitro for the straightaways.</p>
+          <p><strong>WASD</strong> or arrow keys to drive · <strong>Space</strong> to drift · <strong>Shift</strong> for nitro</p>
+          <button id="start" type="button">START YOUR ENGINE</button>
+        </div>
+      </div>
+      <div class="control-guide">
+        <div class="keys">
+          <kbd>W</kbd>/<kbd>↑</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> brake &nbsp;
+          <kbd>A</kbd>/<kbd>←</kbd> <kbd>D</kbd>/<kbd>→</kbd> steer<br>
+          <kbd>SPACE</kbd> handbrake drift &nbsp; <kbd>SHIFT</kbd> nitro boost
+        </div>
+        <div class="touch-controls" aria-label="Touch driving controls">
+          <button type="button" data-key="a" aria-label="Steer left">◀</button>
+          <button type="button" data-key="w" aria-label="Accelerate">▲</button>
+          <button type="button" data-key="s" aria-label="Brake">▼</button>
+          <button type="button" data-key="d" aria-label="Steer right">▶</button>
+          <button type="button" data-key="shift" aria-label="Nitro boost">N₂O</button>
+        </div>
+      </div>
+    </section>
+    <footer>Original game · Play in your browser · No downloads required</footer>
+    <p id="status" class="keys" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const overlay = document.querySelector("#overlay");
+      const heading = document.querySelector("#game-title");
+      const message = document.querySelector("#game-message");
+      const startButton = document.querySelector("#start");
+      const status = document.querySelector("#status");
+      const speedDisplay = document.querySelector("#speed");
+      const distanceDisplay = document.querySelector("#distance");
+      const positionDisplay = document.querySelector("#position");
+      const healthFill = document.querySelector("#health-fill");
+      const nitroFill = document.querySelector("#nitro-fill");
+      const W = canvas.width, H = canvas.height, horizon = 178;
+      const finishLine = 2600;
+      const held = new Set();
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const colors = ["#bb4330", "#467f91", "#d2a03e"];
+      let player, rivals, scenery, particles, progress, raceTime, roadScroll, shake, running, lastFrame, raceResult;
+
+      function freshRace() {
+        player = { offset: 0, speed: 0, armor: 100, nitro: 100, drift: 0, finishTime: null };
+        rivals = [
+          { name: "VEX", color: colors[0], offset: -0.5, progress: -115, pace: 281, phase: 1.4, hit: 0, state: "racing" },
+          { name: "RUST", color: colors[1], offset: 0.52, progress: -35, pace: 273, phase: 3.2, hit: 0, state: "racing" },
+          { name: "JUNO", color: colors[2], offset: 0.06, progress: 80, pace: 286, phase: 5.1, hit: 0, state: "racing" }
+        ];
+        scenery = [];
+        let seed = 73;
+        const random = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        for (let i = 0; i < 100; i++) {
+          scenery.push({
+            progress: i * 37 + random() * 28,
+            side: random() < .5 ? -1 : 1,
+            kind: random() < .63 ? "rock" : "cactus",
+            height: 18 + random() * 30,
+            color: random() < .5 ? "#5e4731" : "#806044"
+          });
+        }
+        particles = [];
+        progress = 0;
+        raceTime = 0;
+        roadScroll = 0;
+        shake = 0;
+        raceResult = null;
+        speedDisplay.textContent = "000";
+        distanceDisplay.textContent = "0";
+        positionDisplay.textContent = "1 / 4";
+        healthFill.style.transform = "scaleX(1)";
+        nitroFill.style.transform = "scaleX(1)";
+        draw();
+      }
+
+      function road(t) {
+        const curve = Math.sin(progress / 620 + t * 1.7) * 88 * t * t
+          + Math.sin(progress / 1150 - t * 2.2) * 52 * t * t;
+        return { center: W / 2 + curve, half: 50 + 348 * t };
+      }
+
+      function polygon(points, fill, stroke) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+      }
+
+      function drawBackdrop() {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#d88148");
+        sky.addColorStop(.31, "#f1bd70");
+        sky.addColorStop(.46, "#c98249");
+        sky.addColorStop(.47, "#ad6c3d");
+        sky.addColorStop(1, "#71472e");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffdda0";
+        ctx.beginPath();
+        ctx.arc(772, 103, 39, 0, Math.PI * 2);
+        ctx.fill();
+        polygon([[0, 193], [100, 151], [182, 183], [275, 140], [374, 184], [492, 145], [597, 183], [714, 145], [840, 185], [960, 153], [960, 294], [0, 294]], "#885b3d");
+        polygon([[0, 222], [135, 182], [251, 214], [402, 178], [532, 215], [687, 173], [846, 216], [960, 190], [960, 335], [0, 335]], "#a56b40");
+        polygon([[0, 273], [166, 221], [312, 254], [489, 211], [662, 255], [817, 215], [960, 258], [960, 380], [0, 380]], "#bd7b43");
+      }
+
+      function drawRoad() {
+        const segments = [];
+        for (let y = horizon; y <= H + 6; y += 12) {
+          const t = (y - horizon) / (H - horizon);
+          const edges = road(t);
+          segments.push({ y, t, left: edges.center - edges.half, right: edges.center + edges.half, center: edges.center });
+        }
+        for (let i = 0; i < segments.length - 1; i++) {
+          const a = segments[i], b = segments[i + 1];
+          const band = Math.floor((progress * .22 + a.y) / 24) % 2;
+          polygon([[a.left - 10 * a.t, a.y], [a.left, a.y], [b.left, b.y], [b.left - 10 * b.t, b.y]], band ? "#d4ab69" : "#ddd0a4");
+          polygon([[a.right, a.y], [a.right + 10 * a.t, a.y], [b.right + 10 * b.t, b.y], [b.right, b.y]], band ? "#d4ab69" : "#ddd0a4");
+          polygon([[a.left, a.y], [a.right, a.y], [b.right, b.y], [b.left, b.y]], band ? "#554c42" : "#5d5348");
+        }
+        for (let lane = -1; lane <= 1; lane += 2) {
+          for (let y = horizon + 2; y < H; y += 1) {
+            const t = (y - horizon) / (H - horizon);
+            const dash = Math.floor((y + progress * .7) / (18 + t * 27)) % 2;
+            if (!dash) continue;
+            const edges = road(t);
+            ctx.fillStyle = "#e9d9ac";
+            ctx.fillRect(edges.center + edges.half * lane / 3 - (1 + 2 * t), y, 2 + 4 * t, 2 + 5 * t);
+          }
+        }
+      }
+
+      function drawScenery() {
+        for (const object of scenery) {
+          const delta = object.progress - progress;
+          if (delta < -18 || delta > 1150) continue;
+          const t = Math.max(.015, Math.min(1.25, 1 - delta / 1000));
+          const y = horizon + (H - horizon) * t;
+          const edges = road(Math.min(t, 1));
+          const x = edges.center + object.side * (edges.half + 25 + 63 * t);
+          const size = .18 + t * 1.1;
+          if (object.kind === "cactus") {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(size, size);
+            ctx.fillStyle = "#625538";
+            ctx.fillRect(-4, -object.height, 8, object.height);
+            ctx.fillRect(-12, -object.height * .7, 10, 5);
+            ctx.fillRect(-12, -object.height * .7, 5, 13);
+            ctx.fillRect(4, -object.height * .52, 10, 5);
+            ctx.fillRect(9, -object.height * .52, 5, 12);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = object.color;
+            ctx.beginPath();
+            ctx.ellipse(x, y, (8 + object.height * .34) * size, (5 + object.height * .16) * size, -.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawCar(x, y, scale, color, isPlayer, name) {
+        const width = (isPlayer ? 91 : 46) * scale;
+        const height = (isPlayer ? 135 : 70) * scale;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#171310";
+        ctx.beginPath();
+        ctx.ellipse(0, 8, width * .62, height * .57, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const w = isPlayer ? 72 : 37, h = isPlayer ? 112 : 59;
+        ctx.fillStyle = "#171412";
+        ctx.fillRect(-w / 2 - 5, -h * .35, 10, h * .32);
+        ctx.fillRect(w / 2 - 5, -h * .35, 10, h * .32);
+        ctx.fillRect(-w / 2 - 5, h * .15, 10, h * .32);
+        ctx.fillRect(w / 2 - 5, h * .15, 10, h * .32);
+        const body = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+        body.addColorStop(0, "#34261d");
+        body.addColorStop(.18, color);
+        body.addColorStop(.78, color);
+        body.addColorStop(1, "#2c211a");
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(-w * .4, h * .48);
+        ctx.lineTo(-w * .48, h * .26);
+        ctx.lineTo(-w * .42, -h * .35);
+        ctx.lineTo(-w * .25, -h * .48);
+        ctx.lineTo(w * .25, -h * .48);
+        ctx.lineTo(w * .42, -h * .35);
+        ctx.lineTo(w * .48, h * .26);
+        ctx.lineTo(w * .4, h * .48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#f0c77688";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#1b2528";
+        ctx.beginPath();
+        ctx.moveTo(-w * .31, -h * .26);
+        ctx.lineTo(-w * .22, -h * .42);
+        ctx.lineTo(w * .22, -h * .42);
+        ctx.lineTo(w * .31, -h * .26);
+        ctx.lineTo(w * .3, -h * .08);
+        ctx.lineTo(-w * .3, -h * .08);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#a7c0bf";
+        ctx.fillRect(-w * .34, -h * .3, w * .68, h * .025);
+        ctx.fillStyle = "#f8d995";
+        ctx.fillRect(-w * .36, h * .36, w * .2, h * .045);
+        ctx.fillRect(w * .16, h * .36, w * .2, h * .045);
+        ctx.fillStyle = "#e55438";
+        ctx.fillRect(-w * .37, -h * .45, w * .18, h * .04);
+        ctx.fillRect(w * .19, -h * .45, w * .18, h * .04);
+        if (isPlayer) {
+          ctx.fillStyle = "#d7bf91";
+          ctx.fillRect(-w * .28, h * .03, w * .56, h * .06);
+          ctx.fillStyle = "#f1c15a";
+          ctx.fillRect(-w * .08, -h * .52, w * .16, h * .1);
+        } else if (name) {
+          ctx.fillStyle = "#fff2d8";
+          ctx.font = "bold 10px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText(name, 0, -h * .58);
+        }
+        ctx.restore();
+      }
+
+      function drawRivals() {
+        for (const rival of rivals) {
+          if (rival.state !== "racing") continue;
+          const delta = rival.progress - progress;
+          if (delta < -140 || delta > 970) continue;
+          const t = Math.max(.08, Math.min(1.12, 1 - delta / 900));
+          const edges = road(Math.min(t, 1));
+          const relative = rival.offset - player.offset * .38;
+          const x = edges.center + relative * edges.half * .75;
+          const y = horizon + (H - horizon) * t;
+          drawCar(x, y, .25 + t * .83, rival.color, false, rival.name);
+        }
+      }
+
+      function drawPlayer() {
+        const edges = road(1);
+        const x = edges.center + player.offset * edges.half * .68;
+        if (player.speed > 250) {
+          ctx.fillStyle = "#f7d88188";
+          for (let i = 0; i < 8; i++) {
+            const lx = x + Math.sin(raceTime * 8 + i * 2) * 90;
+            ctx.fillRect(lx, 390 + (i % 4) * 38, 2, 20 + player.speed / 15);
+          }
+        }
+        drawCar(x, 500, 1, "#b64b32", true);
+        if (held.has(" ") && player.speed > 90) {
+          ctx.fillStyle = "#d8c5a1aa";
+          ctx.beginPath();
+          ctx.ellipse(x - 58, 536, 35, 12, -.18, 0, Math.PI * 2);
+          ctx.ellipse(x + 58, 536, 35, 12, .18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function burst(x, y, force) {
+        const count = reducedMotion ? 10 : 34;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const velocity = 45 + Math.random() * force;
+          particles.push({
+            x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
+            life: .45 + Math.random() * .9, age: 0, size: 2 + Math.random() * 6,
+            color: ["#fff0a1", "#f38837", "#d24227", "#5b4b40"][i % 4]
+          });
+        }
+        shake = reducedMotion ? 0 : .28;
+      }
+
+      function drawParticles(dt) {
+        for (const p of particles) {
+          p.age += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 135 * dt;
+          ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+        particles = particles.filter(p => p.age < p.life);
+      }
+
+      function showResult(won, text) {
+        if (!running) return;
+        running = false;
+        raceResult = won;
+        heading.textContent = won ? "WASTELAND CHAMPION" : "RACE OVER";
+        message.textContent = text;
+        startButton.textContent = "RACE AGAIN";
+        overlay.hidden = false;
+        status.textContent = won ? "You won the race." : "Race over.";
+        startButton.focus();
+      }
+
+      function update(dt) {
+        raceTime += dt;
+        for (const rival of rivals) {
+          if (rival.state !== "racing") continue;
+          rival.progress += rival.pace * dt / 3.6;
+          rival.offset += Math.sin(raceTime * .65 + rival.phase) * .05 * dt;
+          rival.offset = Math.max(-.72, Math.min(.72, rival.offset));
+          rival.hit = Math.max(0, rival.hit - dt);
+          if (rival.progress >= finishLine) {
+            rival.state = "finished";
+            return showResult(false, `${rival.name} crossed the finish first. The desert gets another winner today.`);
+          }
+        }
+
+        const throttle = held.has("w") || held.has("arrowup");
+        const braking = held.has("s") || held.has("arrowdown");
+        const drifting = held.has(" ");
+        const boosting = (held.has("shift") || held.has("n")) && player.nitro > 0;
+        const steering = Number(held.has("d") || held.has("arrowright")) - Number(held.has("a") || held.has("arrowleft"));
+        const acceleration = throttle ? 235 : -22;
+        const brakingForce = braking ? 340 : 0;
+        const boostForce = boosting ? 120 : 0;
+        player.speed = Math.max(0, Math.min(boosting ? 385 : 330, player.speed + (acceleration - brakingForce + boostForce - player.speed * .035) * dt));
+        if (boosting) player.nitro = Math.max(0, player.nitro - 25 * dt);
+        else player.nitro = Math.min(100, player.nitro + 4.2 * dt);
+        const grip = drifting ? .72 : 1;
+        player.offset += steering * (0.42 + player.speed / 210) * grip * dt;
+        player.drift = drifting ? Math.min(1, player.drift + dt * 3) : Math.max(0, player.drift - dt * 2);
+
+        if (Math.abs(player.offset) > .82) {
+          player.speed = Math.max(70, player.speed - 100 * dt);
+          player.armor = Math.max(0, player.armor - 4.8 * dt);
+          if (Math.abs(player.offset) > 1.13) {
+            player.offset = Math.sign(player.offset) * 1.13;
+            if (Math.random() < dt * 1.8) burst(W / 2 + player.offset * 250, 492, 40);
+          }
+        }
+        progress += player.speed * dt / 3.6;
+        roadScroll = progress;
+        for (const rival of rivals) {
+          if (rival.state !== "racing" || rival.hit > 0) continue;
+          const gap = Math.abs(rival.progress - progress);
+          const sideGap = Math.abs(rival.offset - player.offset);
+          if (gap < 13 && sideGap < .24) {
+            const t = Math.max(.3, Math.min(1, 1 - gap / 20));
+            const x = W / 2 + player.offset * 210;
+            const y = 494 - t * 80;
+            if (boosting && player.speed > 255) {
+              rival.state = "wrecked";
+              burst(x, y, 260);
+              status.textContent = `${rival.name} wrecked in an explosive collision.`;
+            } else {
+              rival.hit = 1.1;
+              player.speed = Math.max(55, player.speed - 125);
+              player.armor = Math.max(0, player.armor - 24);
+              player.offset = Math.max(-1.08, Math.min(1.08, player.offset + (player.offset >= rival.offset ? .16 : -.16)));
+              burst(x, y, 135);
+              status.textContent = "Collision! Armor damaged.";
+            }
+          }
+        }
+        if (player.armor <= 0) return showResult(false, "Your car is wrecked. Restart and take the corners with a little more care.");
+        if (progress >= finishLine) return showResult(true, "You outran the pack and conquered the wasteland. The finish line is yours.");
+
+        shake = Math.max(0, shake - dt);
+        speedDisplay.textContent = String(Math.round(player.speed)).padStart(3, "0");
+        distanceDisplay.textContent = String(Math.min(finishLine, Math.floor(progress)));
+        const position = 1 + rivals.filter(r => r.state === "racing" && r.progress > progress).length;
+        positionDisplay.textContent = `${position} / 4`;
+        healthFill.style.transform = `scaleX(${player.armor / 100})`;
+        nitroFill.style.transform = `scaleX(${player.nitro / 100})`;
+      }
+
+      function draw(dt = 0) {
+        ctx.save();
+        if (shake > 0 && !reducedMotion) ctx.translate((Math.random() - .5) * 14, (Math.random() - .5) * 10);
+        drawBackdrop();
+        drawRoad();
+        drawScenery();
+        drawRivals();
+        drawPlayer();
+        drawParticles(dt);
+        ctx.restore();
+        if (progress > finishLine - 280) {
+          ctx.fillStyle = "#24201acc";
+          ctx.fillRect(310, horizon + 8, 340, 20);
+          ctx.fillStyle = "#f2dfa6";
+          ctx.font = "bold 13px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText("FINISH LINE AHEAD", 480, horizon + 23);
+        }
+      }
+
+      function frame(now) {
+        if (!running) return;
+        const dt = Math.min((now - lastFrame) / 1000, .04);
+        lastFrame = now;
+        update(dt);
+        draw(dt);
+        if (running) requestAnimationFrame(frame);
+      }
+
+      function startRace() {
+        freshRace();
+        running = true;
+        overlay.hidden = true;
+        status.textContent = "Race started.";
+        lastFrame = performance.now();
+        requestAnimationFrame(frame);
+      }
+
+      const keyAliases = { " ": " ", Spacebar: " ", ShiftLeft: "shift", ShiftRight: "shift" };
+      function keyName(event) {
+        return keyAliases[event.key] || event.key.toLowerCase();
+      }
+      window.addEventListener("keydown", event => {
+        const key = keyName(event);
+        if (["w", "a", "s", "d", " ", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+          event.preventDefault();
+          held.add(key);
+        }
+        if ((key === "enter" || key === " ") && !running) startRace();
+      });
+      window.addEventListener("keyup", event => held.delete(keyName(event)));
+      window.addEventListener("blur", () => held.clear());
+      startButton.addEventListener("click", startRace);
+      for (const button of document.querySelectorAll("[data-key]")) {
+        const key = button.dataset.key;
+        button.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          held.add(key);
+          button.dataset.active = "true";
+          button.setPointerCapture(event.pointerId);
+        });
+        const release = () => {
+          held.delete(key);
+          delete button.dataset.active;
+        };
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("lostpointercapture", release);
+      }
+      freshRace();
+    })();
+  </script>
+</body>
+</html>
