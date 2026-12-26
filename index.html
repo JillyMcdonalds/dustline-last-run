@@ -118,15 +118,17 @@
         <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="game-title">
           <h2 id="game-title">THE LAST RUN</h2>
           <p id="game-message">The highway cuts through a sea of sand. Beat three rival drivers to the finish, keep your machine intact, and save nitro for the straightaways.</p>
-          <p><strong>WASD</strong> or arrow keys to drive · <strong>Space</strong> to drift · <strong>Shift</strong> for nitro</p>
+          <p><strong>WASD</strong> drive · <strong>Space</strong> drift · <strong>Shift</strong> nitro · <strong>E</strong> turbo<br><strong>B</strong> look behind · <strong>C</strong> camera · <strong>F</strong> exit · <strong>H</strong> horn · <strong>Esc</strong> pause</p>
           <button id="start" type="button">START YOUR ENGINE</button>
         </div>
       </div>
       <div class="control-guide">
         <div class="keys">
-          <kbd>W</kbd>/<kbd>↑</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> brake &nbsp;
-          <kbd>A</kbd>/<kbd>←</kbd> <kbd>D</kbd>/<kbd>→</kbd> steer<br>
-          <kbd>SPACE</kbd> handbrake drift &nbsp; <kbd>SHIFT</kbd> nitro boost
+          <kbd>W</kbd> accelerate &nbsp; <kbd>S</kbd> brake/reverse &nbsp;
+          <kbd>A</kbd>/<kbd>D</kbd> steer<br>
+          <kbd>SPACE</kbd> drift &nbsp; <kbd>SHIFT</kbd> nitro &nbsp; <kbd>E</kbd> turbo &nbsp;
+          <kbd>B</kbd> look back &nbsp; <kbd>C</kbd> camera<br>
+          <kbd>F</kbd> exit vehicle &nbsp; <kbd>H</kbd> horn &nbsp; <kbd>ESC</kbd> pause
         </div>
         <div class="touch-controls" aria-label="Touch driving controls">
           <button type="button" data-key="a" aria-label="Steer left">◀</button>
@@ -134,13 +136,14 @@
           <button type="button" data-key="s" aria-label="Brake">▼</button>
           <button type="button" data-key="d" aria-label="Steer right">▶</button>
           <button type="button" data-key="shift" aria-label="Nitro boost">N₂O</button>
+          <button type="button" data-key="e" aria-label="Turbo boost">TURBO</button>
         </div>
       </div>
     </section>
     <footer>Original game · Play in your browser · No downloads required</footer>
     <p id="status" class="keys" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
   </main>
-  <script>
+  <script type="application/x-disabled-canvas-build">
     (() => {
       "use strict";
       const canvas = document.querySelector("#game");
@@ -574,5 +577,6 @@
       freshRace();
     })();
   </script>
+  <script src="game.js" defer></script>
 </body>
 </html>
